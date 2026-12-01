@@ -1,4 +1,4 @@
-# Death Note - inteligentny notatnik lokalny
+# Inteligentny notatnik lokalny
 
 ## Laboratorium 10
 
@@ -94,7 +94,7 @@ operacja celowo otwiera osobne połączenie z plikiem.
 - Pomoc AI: OpenAI Codex przygotował implementację, testy i dokumentację oraz
   uruchomił weryfikację. Student powinien samodzielnie sprawdzić rozwiązanie
   i umieć wyjaśnić kod podczas obrony.
-- Właściciel repozytorium: DEMONLIVE13. Dane autora do oddania uzupełnia student.
+- Autor: Szymon Głogowski.
 
 ## Dziennik zmian
 
