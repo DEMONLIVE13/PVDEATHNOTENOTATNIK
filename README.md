@@ -1,11 +1,11 @@
 # Inteligentny notatnik lokalny
 
-## Laboratorium 10
+## Laboratoria 10–11
 
 Gotowy etap: model danych, inicjalizacja SQLite, repozytorium i operacje
 create/read/update/delete z Pythona oraz testy na tymczasowej bazie.
 Dodatkowo interfejs konsolowy i wyszukiwanie po tytule i treści.
-GUI (lab 11) i Ollama (lab 12) nie są jeszcze zaimplementowane.
+GUI Tkinter (lab 11) jest gotowe. Ollama pozostaje na lab 12.
 
 ## Wymagania i uruchomienie
 
@@ -79,14 +79,14 @@ Każdy test ma osobny katalog tymczasowy; nie dotyka bazy użytkownika.
 Raport wykonania jest w `TEST_REPORT.md`.
 
 Ten etap działa całkowicie lokalnie, bez sieci, chmury i modelu AI.
-Nie ma GUI ani integracji LLM. Nie realizuje jeszcze całego projektu 3.
+GUI działa bez modelu. Integracja LLM pozostaje na lab 12.
 Schemat jest tworzony idempotentnie; migracje wcześniejszych wersji nie są
 potrzebne w pierwszej wersji. Nie obsługujemy baz `:memory:`, ponieważ każda
 operacja celowo otwiera osobne połączenie z plikiem.
 
 ## Źródła, biblioteki i narzędzia
 
-- Instrukcja zajęć: `projekt-3-notatnik.pdf`, etap lab 10.
+- Instrukcja zajęć: `projekt-3-notatnik.pdf`, etapy lab 10–11.
 - Zasady przedmiotu: `warunki-programowanie-v.pdf`.
 - Python sqlite3: https://docs.python.org/3/library/sqlite3.html
 - Python unittest: https://docs.python.org/3/library/unittest.html
@@ -100,3 +100,35 @@ operacja celowo otwiera osobne połączenie z plikiem.
 
 2026-12-01: pierwsza implementacja etapu lab 10: model, SQLite, CRUD,
 wyszukiwanie, CLI, dane demonstracyjne i testy. Bez dopisywania fikcyjnej historii.
+
+## GUI — laboratorium 11
+
+Uruchom okno: `python -m notatnik` lub `python -m notatnik gui`.
+Własna baza: `python -m notatnik --db data/demo.db gui`.
+Wymagany Tkinter (w standardowej instalacji Pythona na Windows zazwyczaj jest
+już dostępny; na Linux może wymagać pakietu systemowego python3-tk).
+
+- Nowa: pusty formularz; wpisz tytuł i treść, następnie Zapisz (Ctrl+S).
+- Kliknięcie notatki na liście otwiera szczegóły. Zapisz aktualizuje rekord.
+- Szukaj / Enter filtruje po tytule i treści. Pokaż wszystkie usuwa filtr.
+- Po zapisie lista odświeża się z zachowaniem filtra. Notatka, która przestała
+  pasować do filtra, znika z listy, ale pozostaje otwarta w formularzu.
+- Pusty tytuł lub treść wywołuje komunikat; formularz zachowuje wpisane dane.
+- Anuluj zmiany przywraca ostatni zapis. Nowa, zmiana wybranej notatki
+  i zamknięcie okna pytają o odrzucenie niezapisanych zmian.
+- Usuń wymaga potwierdzenia. Odmowa zachowuje rekord i formularz.
+- Daty są opisane jako UTC. Status pokazuje liczbę wyników lub brak notatek.
+
+SQL jest wyłącznie w repozytorium; `notatnik/gui.py` zawiera widżety i obsługę
+zdarzeń. Nie ma połączenia z Ollama ani zależności od serwera modelu.
+Testy GUI tworzą prawdziwe widżety Tk; okna dialogowe mają mockowane odpowiedzi.
+W środowisku bez pulpitu testy GUI wymagają wirtualnego ekranu (np. Xvfb).
+
+Scenariusz demonstracji: dodaj notatkę, otwórz ją, zmień treść, wyszukaj po
+fragmencie treści, anuluj usunięcie, zamknij i ponownie uruchom aplikację,
+sprawdź zapisane dane, następnie potwierdź usunięcie. Sprawdź również pusty
+formularz i odmowę odrzucenia niezapisanych zmian.
+
+2026-12-07: lab 11 — GUI Tkinter/ttk, CRUD, wyszukiwanie, walidacja,
+potwierdzenia, ochrona niezapisanej treści i testy przepływu GUI.
+Pomoc OpenAI Codex obejmowała również implementację i testy etapu lab 11.

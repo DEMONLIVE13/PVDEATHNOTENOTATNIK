@@ -16,3 +16,14 @@ Testy repozytorium sprawdzają automatyczne i ponowne tworzenie schematu,
 CRUD, daty UTC, brakujące ID, trwałość po ponownym otwarciu, walidację,
 polskie znaki, apostrofy, SQL injection, wyszukiwanie dosłowne, sortowanie,
 ograniczenia SQLite i wycofanie całej transakcji po błędzie.
+
+## Weryfikacja lab 11 — 2026-12-07
+
+Windows, Python 3.12.10, Tk 8.6.15.
+`python -m unittest discover -s tests -v`: **12/12 testów OK**.
+Dwa nowe testy uruchamiają prawdziwe widżety Tk na tymczasowej bazie:
+CRUD, walidacja pustego tytułu, odświeżanie listy, wyszukiwanie po treści,
+brak wyników, odmowa usunięcia, anulowanie edycji, ponowne otwarcie bazy,
+usunięcie i odmowa odrzucenia zmian przy przełączaniu notatek.
+Dialogi potwierdzenia i błędów są mockowane; testy nie wymagają klikania.
+Nie wykonano ręcznej oceny wyglądu okna ani integracji LLM (lab 12).

@@ -5,9 +5,10 @@ from .repository import NoteRepository
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Inteligentny notatnik lokalny, lab 10")
+    parser = argparse.ArgumentParser(description="Inteligentny notatnik lokalny, lab 10–11")
     parser.add_argument("--db", default="data/notes.db", help="Ścieżka pliku SQLite")
-    commands = parser.add_subparsers(dest="command", required=True)
+    commands = parser.add_subparsers(dest="command")
+    commands.add_parser("gui", help="Otwórz okno notatnika")
     commands.add_parser("init", help="Utwórz bazę")
     commands.add_parser("list", help="Lista notatek")
     for name in ("add", "update"):
@@ -24,7 +25,10 @@ def main() -> int:
     args = parser.parse_args()
     try:
         repo = NoteRepository(args.db)
-        if args.command == "init":
+        if args.command in (None, "gui"):
+            from .gui import run_gui
+            run_gui(repo)
+        elif args.command == "init":
             print("Baza gotowa:", repo.db_path)
         elif args.command == "add":
             print("Dodano notatkę, ID:", repo.add(args.title, args.content))
