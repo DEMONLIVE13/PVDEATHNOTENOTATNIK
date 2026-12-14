@@ -178,3 +178,11 @@ oraz krótki timeout i pokaż, że po błędzie notatki nadal działają.
 - 2026-12-07: lab 11 — Tkinter/ttk, wyszukiwanie i ochrona niezapisanych zmian.
 - 2026-12-14: lab 12 — lokalna Ollama, worker, timeout, obsługa awarii,
   edytowalny wynik AI, trwały zapis, migracja i testy. Usunięcie wskazanego zdania z README.
+
+## Stan weryfikacji lokalnego modelu
+
+Pełny zestaw testów aplikacji przechodzi, ale w środowisku przygotowania tej
+wersji Ollama zwracała listę modeli i nie kończyła żądań generowania w limitach
+60/180 s (także niezależny test przez curl kończył się timeoutem). Przed pokazem
+sprawdź generowanie na swojej instalacji Ollama. Aplikacja wyświetla kontrolowany
+błąd i zachowuje CRUD. Szczegóły i zakres mocków: `TEST_REPORT.md`.

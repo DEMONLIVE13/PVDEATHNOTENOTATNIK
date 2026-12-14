@@ -36,3 +36,10 @@ Rzeczywistej poprawnej odpowiedzi modelu nie należy wnioskować z testów mocko
 Szczegóły: `TEST_SCENARIOS.md`. Zawiera trzy reprezentatywne wejścia AI
 z oczekiwanym sensem wyniku, scenariusze GUI i awarii oraz restart.
 Historyczny materiał lab 10–11: `docs/kamien-milowy-2.pdf`.
+
+Dodatkowa diagnostyka: `GET /api/tags` przez curl odpowiadał poprawnie,
+lecz rzeczywisty `POST /api/chat` przez curl również przekroczył 40 s bez
+odpowiedzi. Nie potwierdzono poprawnej generacji na działającej tu instalacji
+Ollama. Jest to ograniczenie weryfikacji wersji; wymaga sprawdzenia lokalnego
+serwera/runnera modelu przed demonstracją. Obsługę błędu i zachowanie CRUD
+potwierdzono testami automatycznymi.
