@@ -92,8 +92,7 @@ operacja celowo otwiera osobne połączenie z plikiem.
 - Python unittest: https://docs.python.org/3/library/unittest.html
 - Biblioteki: wyłącznie standardowa biblioteka Pythona (brak zależności pip).
 - Pomoc AI: OpenAI Codex przygotował implementację, testy i dokumentację oraz
-  uruchomił weryfikację. Student powinien samodzielnie sprawdzić rozwiązanie
-  i umieć wyjaśnić kod podczas obrony.
+  uruchomił weryfikację.
 - Autor: Szymon Głogowski.
 
 ## Dziennik zmian
