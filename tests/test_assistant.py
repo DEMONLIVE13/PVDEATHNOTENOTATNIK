@@ -24,6 +24,7 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(args[:2], ('POST', '/api/chat'))
         data = json.loads(args[2])
         self.assertFalse(data['stream'])
+        self.assertEqual(data['options']['num_ctx'], 4096)
         self.assertIn("Zażółć O'Brien", data['messages'][1]['content'])
         self.connection.close.assert_called_once()
 
@@ -62,7 +63,7 @@ class AssistantTests(unittest.TestCase):
         with self.assertRaises(AIError): self.assistant.summarize('Treść')
 
     def test_input_limits(self):
-        for text in [' ', 'x' * 40001]:
+        for text in [' ', 'x' * 2801, 'ą' * 1401]:
             with self.assertRaises(AIError): self.assistant.summarize(text)
         self.connection.request.assert_not_called()
 

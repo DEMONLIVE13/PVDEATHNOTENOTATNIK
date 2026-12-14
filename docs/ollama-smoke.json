@@ -1,0 +1,31 @@
+{
+  "tested_at": "2026-12-14T08:55:28.820448+00:00",
+  "model": "qwen3:0.6b",
+  "context_tokens": 4096,
+  "cases": [
+    {
+      "input": "Spotkanie projektowe odbędzie się w poniedziałek o 10.00. Szymon przygotuje testy. Do piątku trzeba ukończyć dokumentację.",
+      "output": "Spotkanie projektowe odbędzie się w poniedziałek o 10.00. Szymon przygotuje testy. Do piątku trzeba ukończyć dokumentację.",
+      "seconds": 1.74,
+      "gui_iterations": 129,
+      "edited_result_persisted": true,
+      "source_unchanged": true
+    },
+    {
+      "input": "SQLite zapisuje notatki lokalnie. Ollama tworzy opcjonalne streszczenie. Brak serwera nie blokuje edycji.",
+      "output": "SQLite zapisuje notatki lokalnie. Ollama tworzy opcjonalne streszczenie. Brak serwera nie blokuje edycji.",
+      "seconds": 0.52,
+      "gui_iterations": 40,
+      "edited_result_persisted": true,
+      "source_unchanged": true
+    },
+    {
+      "input": "Notatka O'Briena: zażółć gęślą jaźń. Zadanie wykonano w 100%.",
+      "output": "Streść poniższą notatkę:  \nStreść zażółć gęślą jaźń. Zadanie wykonano w 100%.",
+      "seconds": 0.55,
+      "gui_iterations": 37,
+      "edited_result_persisted": true,
+      "source_unchanged": true
+    }
+  ]
+}

@@ -95,8 +95,8 @@ Nie wymaga konta, haseł ani klucza API.
 
 Brak serwera, brak modelu, timeout, błąd HTTP, pusty wynik, zły JSON i zły format
 odpowiedzi dają kontrolowany komunikat. AI nie kasuje notatek ani nie blokuje CRUD.
-Limit wejścia AI: 40 000 znaków; wynik: 10 000 znaków; odebrany JSON: 1 MB.
-CRUD nie ma tych limitów. Generowanie ma limit 512 tokenów, temperaturę 0.2
+Limit wejścia AI: 2800 bajtów UTF-8 (polskie litery mogą zajmować więcej niż jeden bajt); wynik: 10 000 znaków; odebrany JSON: 1 MB.
+CRUD nie ma tych limitów. Generowanie używa kontekstu 4096 tokenów, limitu 512 tokenów odpowiedzi i temperatury 0.2
 oraz wyłączone myślenie modelu. Nie gwarantujemy identycznych odpowiedzi
 ani idealnej poprawności modelu; wynik jest edytowalny przed zapisem.
 
@@ -179,10 +179,31 @@ oraz krótki timeout i pokaż, że po błędzie notatki nadal działają.
 - 2026-12-14: lab 12 — lokalna Ollama, worker, timeout, obsługa awarii,
   edytowalny wynik AI, trwały zapis, migracja i testy. Usunięcie wskazanego zdania z README.
 
-## Stan weryfikacji lokalnego modelu
+## Potwierdzona integracja Ollama — 2026-12-14
 
-Pełny zestaw testów aplikacji przechodzi, ale w środowisku przygotowania tej
-wersji Ollama zwracała listę modeli i nie kończyła żądań generowania w limitach
-60/180 s (także niezależny test przez curl kończył się timeoutem). Przed pokazem
-sprawdź generowanie na swojej instalacji Ollama. Aplikacja wyświetla kontrolowany
-błąd i zachowuje CRUD. Szczegóły i zakres mocków: `TEST_REPORT.md`.
+Naprawiono timeouty przez jawne przekazanie `num_ctx: 4096` w każdym żądaniu.
+W poprzedniej konfiguracji model ładował kontekst 40960 tokenów i zajmował
+około 5,6 GB pamięci, częściowo na CPU. Po poprawce: około 932 MB i 100% GPU.
+Nie zmieniamy globalnych ustawień Ollama ani innych modeli.
+
+Próba poprawionego klienta zwróciła wynik w 1,55 s. Trzy rzeczywiste próby
+przez worker GUI trwały 1,74 s, 0,52 s i 0,55 s. Potwierdzono poprawienie
+wyniku przed zapisem, trwałość po ponownym otwarciu bazy, zachowanie źródła
+oraz działanie CRUD i pętli zdarzeń podczas generowania.
+Surowe wyniki i pomiary: `docs/ollama-smoke.json`.
+
+Opcjonalne ponowienie na lokalnej Ollama:
+
+```powershell
+python -X utf8 -m scripts.smoke_ollama
+```
+
+Skrypt korzysta z bazy tymczasowej i trzech jawnych przykładów. Nie dotyka
+bazy użytkownika. Wymaga działającej Ollama i modelu z `config.json`.
+Mały model może powtarzać tekst lub dopisać szczegół, dlatego wyniki
+pozostają edytowalne. Test integracji potwierdza przepływ, nie bezbłędność AI.
+
+Źródło parametrów kontekstu: https://docs.ollama.com/context-length
+
+2026-12-14: poprawka 1.0.1 — ograniczenie kontekstu i budżetu wejścia,
+potwierdzone testy rzeczywistego modelu oraz skrypt ponowienia testu.
