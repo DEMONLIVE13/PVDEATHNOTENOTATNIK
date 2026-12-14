@@ -1,16 +1,127 @@
 # Inteligentny notatnik lokalny
 
-## Laboratoria 10–11
+Autor: **Szymon Głogowski**. Projekt 3, Programowanie V, laboratoria 10–12.
 
-Gotowy etap: model danych, inicjalizacja SQLite, repozytorium i operacje
-create/read/update/delete z Pythona oraz testy na tymczasowej bazie.
-Dodatkowo interfejs konsolowy i wyszukiwanie po tytule i treści.
-GUI Tkinter (lab 11) jest gotowe. Ollama pozostaje na lab 12.
+Aplikacja do tworzenia, edycji, wyszukiwania i usuwania notatek w SQLite.
+Opcjonalne streszczanie przez lokalną Ollama działa w tle. Notatnik działa
+również bez serwera i bez modelu AI.
 
 ## Wymagania i uruchomienie
 
-Python 3.10 lub nowszy. Brak zewnętrznych zależności; sqlite3, argparse,
-dataclasses i unittest są częścią Pythona. Polecenia wykonuj w katalogu repozytorium:
+Python 3.10+ z Tkinter i SQLite. Brak zależności pip — tylko biblioteka
+standardowa Pythona. W instalatorze Pythona na Windows pozostaw obsługę Tcl/Tk.
+Na Linux może być potrzebny pakiet systemowy `python3-tk`.
+
+Rozpakuj ZIP albo sklonuj repozytorium i otwórz terminal w katalogu projektu:
+
+```powershell
+python -m notatnik
+```
+
+Baza `data/notes.db` i katalog powstają automatycznie. Możesz użyć innej bazy:
+
+```powershell
+python -m notatnik --db data/demo.db seed
+python -m notatnik --db data/demo.db gui
+```
+
+`seed` dodaje trzy przykłady tylko do pustej bazy. Ścieżki względne odnoszą się
+do katalogu, z którego uruchamiasz aplikację. Dane pozostają po restarcie.
+Istniejąca baza z lab 10/11 jest rozszerzana o tabelę streszczeń, bez kasowania
+notatek. Przed przeniesieniem danych zachowaj kopię pliku bazy przy zamkniętej aplikacji.
+
+## Obsługa notatnika
+
+1. Kliknij **Nowa**, wpisz tytuł i treść, następnie **Zapisz** (także Ctrl+S).
+2. Kliknięcie notatki na liście otwiera formularz. Zmień dane i zapisz.
+3. **Szukaj** / Enter filtruje po tytule i treści. **Pokaż wszystkie** czyści filtr.
+4. **Anuluj zmiany** przywraca ostatni zapis. Zmiana notatki, utworzenie nowej
+   i zamknięcie okna wymagają potwierdzenia odrzucenia niezapisanych zmian.
+5. **Usuń** wymaga potwierdzenia. Odmowa zachowuje notatkę i formularz.
+
+Puste tytuły i treści są odrzucane. Lista odświeża się po zapisie i usunięciu,
+z zachowaniem filtra. Notatka, która przestaje pasować do filtra, pozostaje
+w formularzu, ale znika z wyników. Daty są wyświetlane w UTC.
+
+## Instalacja i konfiguracja lokalnej AI
+
+Zainstaluj Ollama z https://ollama.com/download, uruchom ją, następnie:
+
+```powershell
+ollama pull qwen3:0.6b
+ollama list
+```
+
+Jeżeli serwer nie działa, uruchom `ollama serve` w osobnym terminalu
+(albo aplikację Ollama na Windows). Nie uruchamiaj drugiego serwera, jeśli
+aplikacja już nasłuchuje na porcie 11434.
+
+Domyślny model to **qwen3:0.6b**. Mały model umożliwia demonstrację lokalną,
+ale może tworzyć niedokładne streszczenia. Konfiguracja w `config.json`:
+
+```json
+{
+  "model": "qwen3:0.6b",
+  "timeout_seconds": 60
+}
+```
+
+Plik jest odczytywany przy każdym kliknięciu funkcji AI. Możesz podać nazwę
+innego pobranego lokalnego modelu. Timeout ma zakres większy od 0 do 600 s.
+Brak pliku oznacza wartości domyślne. Błędna konfiguracja blokuje wyłącznie AI.
+Modele oznaczone nazwą zawierającą `cloud` są odrzucane.
+
+Zapisz notatkę i kliknij **Streść lokalnie (AI)**. Pojawia się stan
+„Przetwarzanie…”, a przycisk jest blokowany do zakończenia lub timeoutu.
+Możesz nadal edytować inne notatki, wyszukiwać i wykonywać CRUD.
+Wynik pojawia się w osobnym oknie, oznaczony jako wygenerowany automatycznie,
+z nazwą modelu i datą wygenerowania. Popraw tekst i kliknij **Zapisz streszczenie**.
+Zamknięcie bez zapisu wymaga potwierdzenia. **Zapisane streszczenie** otwiera
+wynik ponownie, także po restarcie aplikacji. Każda notatka ma jedno zapisane
+streszczenie; zatwierdzony kolejny wynik zastępuje poprzedni.
+
+Wynik AI jest oddzielony od treści użytkownika i nigdy jej nie nadpisuje.
+Po zmianie źródłowej treści zapis starego wyniku jest blokowany. Starsze zapisane
+streszczenie pozostaje dostępne z ostrzeżeniem o nieaktualności. Zmiana zaznaczenia
+podczas generowania nie przypisuje wyniku do innej notatki. Usunięcie notatki usuwa
+również jej zapisane streszczenie. Wynik otrzymany po timeoutcie jest ignorowany.
+
+## Prywatność i odporność
+
+Żądania trafiają wyłącznie do `127.0.0.1:11434/api/chat`. Klient nie korzysta
+z proxy, przekierowań ani usług chmurowych. Pobranie modelu wymaga sieci;
+samo streszczanie odbywa się lokalnie. Aplikacja nie zapisuje treści w logach.
+Nie wymaga konta, haseł ani klucza API.
+
+Brak serwera, brak modelu, timeout, błąd HTTP, pusty wynik, zły JSON i zły format
+odpowiedzi dają kontrolowany komunikat. AI nie kasuje notatek ani nie blokuje CRUD.
+Limit wejścia AI: 40 000 znaków; wynik: 10 000 znaków; odebrany JSON: 1 MB.
+CRUD nie ma tych limitów. Generowanie ma limit 512 tokenów, temperaturę 0.2
+oraz wyłączone myślenie modelu. Nie gwarantujemy identycznych odpowiedzi
+ani idealnej poprawności modelu; wynik jest edytowalny przed zapisem.
+
+## Architektura i SQLite
+
+- `repository.py`: model `Note`, parametryzowane zapytania `?`, transakcje,
+  inicjalizacja tabel, osobne połączenie na operację i zamknięcie w `finally`.
+- `gui.py`: lista, formularz, walidacja i zdarzenia Tkinter/ttk.
+- `assistant.py`: HTTP do Ollama, celowa instrukcja, walidacja i kontrolowane błędy.
+- `config.py`: model i timeout poza kodem, walidacja konfiguracji.
+- `ai_gui.py`: worker `threading`, `queue.Queue`, odbieranie przez `root.after`.
+  Worker nie dotyka widżetów. Dodatkowy limit całej operacji chroni GUI przed
+  etapowym timeoutem socketu. Wątek jest daemonem, więc nie zatrzymuje zamknięcia.
+
+Tabela `notes`: ID, tytuł, treść, daty utworzenia i modyfikacji (ISO 8601, UTC).
+Aktualizacja zachowuje datę utworzenia i zwiększa datę modyfikacji.
+Tabela `ai_summaries`: ID notatki (FK z ON DELETE CASCADE), streszczenie,
+model, data wygenerowania i źródłowa treść. Zapis wyniku sprawdza aktualność
+źródła w tej samej transakcji. Inicjalizacja jest idempotentna.
+
+Wyszukiwanie używa `casefold` (polskie litery) i `instr` (dosłowne `%` oraz `_`).
+Pusta fraza zwraca wszystkie rekordy. Sortowanie: data modyfikacji malejąco.
+Repozytorium jest przeznaczone do plików SQLite, nie do baz `:memory:`.
+
+## Konsola i dane demonstracyjne
 
 ```powershell
 python -m notatnik init
@@ -18,116 +129,52 @@ python -m notatnik seed
 python -m notatnik list
 python -m notatnik add "Zakupy" "Kupić mleko i chleb"
 python -m notatnik get 1
-python -m notatnik update 1 "Plan nauki" "Powtórzyć parametryzowane zapytania SQL"
+python -m notatnik update 1 "Plan nauki" "SQLite i Python"
 python -m notatnik search "SQL"
 python -m notatnik delete 1
+```
+
+Używaj ID zwróconego przy dodaniu. Konsolowe usunięcie wymaga wpisania `TAK`.
+W terminalach z kodowaniem nieobsługującym polskich znaków dodaj `-X utf8`
+po `python`, np. `python -X utf8 -m notatnik list`.
+
+| Dane seed | Oczekiwany wynik |
+| --- | --- |
+| Plan nauki | Wyszukanie `SQLite` znajduje notatkę po treści. |
+| Zażółć gęślą jaźń | Wyszukanie `GĘŚLĄ` lub `O'Brien` działa bez utraty znaków. |
+| Postęp 100% | Wyszukanie `%` lub `_` znajduje tylko tę notatkę. |
+
+## Testy i demonstracja
+
+```powershell
 python -m unittest discover -s tests -v
 ```
 
-Usunięcie wymaga wpisania `TAK`; inna odpowiedź anuluje operację.
-Domyślna baza `data/notes.db` powstaje automatycznie, razem z katalogiem.
-Można wskazać inny plik: `python -m notatnik --db data/demo.db seed`.
-Ścieżki względne odnoszą się do bieżącego katalogu terminala.
-`seed` działa tylko dla pustej bazy, aby przypadkowo nie powielać danych.
-Dane pozostają po ponownym uruchomieniu. Bazy i pliki generowane są ignorowane przez Git.
+Testy działają bez Ollama i bez pobierania modelu. Używają baz tymczasowych,
+prawdziwych widżetów Tk oraz mocków HTTP/dialogów. Na Linux bez pulpitu
+potrzebny jest ekran wirtualny (np. Xvfb). Raport: `TEST_REPORT.md`.
+Powtarzalne przypadki AI i awarii: `TEST_SCENARIOS.md`.
 
-## Model i przepływ danych
+Demonstracja: dodaj, otwórz, edytuj, wyszukaj, sprawdź pusty formularz,
+anuluj usunięcie, uruchom ponownie, wygeneruj streszczenie, popraw je i zapisz,
+uruchom ponownie i otwórz zapisany wynik. Następnie ustaw nieistniejący model
+oraz krótki timeout i pokaż, że po błędzie notatki nadal działają.
 
-`notatnik/repository.py` zawiera niezmienny model `Note` i `NoteRepository`.
-Tabela `notes`: `id INTEGER PRIMARY KEY`, `title`, `content`, `created_at`,
-`updated_at`. Wszystkie pola tekstowe są wymagane. Tytuł i treść muszą być
-niepuste; walidacja Pythona odrzuca również same białe znaki.
-Daty mają format ISO 8601 z mikrosekundami i strefą UTC. Przy utworzeniu są
-równe; aktualizacja zachowuje datę utworzenia i zwiększa datę modyfikacji.
-Nieistniejące ID: `get` zwraca `None`, `update` i `delete` zwracają `False`.
+## Źródła i narzędzia
 
-Wartości trafiają do SQL przez parametry `?`. Kontekst transakcji zatwierdza
-operację przy sukcesie i wycofuje ją przy wyjątku. `finally` zamyka połączenie
-również po błędzie. Aktualizacja rezerwuje zapis przed odczytem daty.
-Wyszukiwanie używa `casefold`, aby obsłużyć wielkość polskich liter,
-oraz `instr`, aby `%` i `_` były zwykłymi znakami. Pusta fraza zwraca wszystkie
-notatki. Lista jest sortowana od ostatniej modyfikacji.
+- Instrukcja projektu `projekt-3-notatnik.pdf` i zasady `warunki-programowanie-v.pdf`.
+- SQLite: https://docs.python.org/3/library/sqlite3.html
+- Tkinter: https://docs.python.org/3/library/tkinter.html
+- Wątki: https://docs.python.org/3/library/threading.html
+- Kolejka: https://docs.python.org/3/library/queue.html
+- Testy: https://docs.python.org/3/library/unittest.html
+- Ollama Chat API: https://docs.ollama.com/api/chat
+- Zewnętrzny klient Python Ollama nie jest wymagany; HTTP obsługuje biblioteka standardowa.
+- Pomoc AI: OpenAI Codex przygotował implementację, testy i dokumentację oraz uruchomił weryfikację.
 
-Przykład użycia z Pythona:
+## Historia zmian
 
-```python
-from notatnik import NoteRepository
-
-repo = NoteRepository("data/example.db")
-note_id = repo.add("Nauka", "SQLite i Python")
-print(repo.get(note_id))
-repo.update(note_id, "Nauka SQL", "Parametry zapytań")
-repo.delete(note_id)
-```
-
-## Dane demonstracyjne i oczekiwane wyniki
-
-`python -m notatnik --db data/demo.db seed` dodaje:
-
-| Tytuł | Oczekiwany wynik |
-| --- | --- |
-| Plan nauki | Wyszukanie `SQLite` znajduje notatkę po treści. |
-| Zażółć gęślą jaźń | Wyszukanie `GĘŚLĄ` lub `O'Brien` znajduje notatkę bez utraty znaków. |
-| Postęp 100% | Wyszukanie `%` lub `_` znajduje tylko tę notatkę. |
-
-## Testy i ograniczenia
-
-Testy: `python -m unittest discover -s tests -v`.
-Obejmują CRUD, brakujące ID, daty, restart, walidację, polskie znaki,
-apostrof, próbę SQL injection, dosłowne wyszukiwanie, kolejność i rollback.
-Każdy test ma osobny katalog tymczasowy; nie dotyka bazy użytkownika.
-Raport wykonania jest w `TEST_REPORT.md`.
-
-Ten etap działa całkowicie lokalnie, bez sieci, chmury i modelu AI.
-GUI działa bez modelu. Integracja LLM pozostaje na lab 12.
-Schemat jest tworzony idempotentnie; migracje wcześniejszych wersji nie są
-potrzebne w pierwszej wersji. Nie obsługujemy baz `:memory:`, ponieważ każda
-operacja celowo otwiera osobne połączenie z plikiem.
-
-## Źródła, biblioteki i narzędzia
-
-- Instrukcja zajęć: `projekt-3-notatnik.pdf`, etapy lab 10–11.
-- Zasady przedmiotu: `warunki-programowanie-v.pdf`.
-- Python sqlite3: https://docs.python.org/3/library/sqlite3.html
-- Python unittest: https://docs.python.org/3/library/unittest.html
-- Biblioteki: wyłącznie standardowa biblioteka Pythona (brak zależności pip).
-- Pomoc AI: OpenAI Codex przygotował implementację, testy i dokumentację oraz
-  uruchomił weryfikację.
-- Autor: Szymon Głogowski.
-
-## Dziennik zmian
-
-2026-12-01: pierwsza implementacja etapu lab 10: model, SQLite, CRUD,
-wyszukiwanie, CLI, dane demonstracyjne i testy. Bez dopisywania fikcyjnej historii.
-
-## GUI — laboratorium 11
-
-Uruchom okno: `python -m notatnik` lub `python -m notatnik gui`.
-Własna baza: `python -m notatnik --db data/demo.db gui`.
-Wymagany Tkinter (w standardowej instalacji Pythona na Windows zazwyczaj jest
-już dostępny; na Linux może wymagać pakietu systemowego python3-tk).
-
-- Nowa: pusty formularz; wpisz tytuł i treść, następnie Zapisz (Ctrl+S).
-- Kliknięcie notatki na liście otwiera szczegóły. Zapisz aktualizuje rekord.
-- Szukaj / Enter filtruje po tytule i treści. Pokaż wszystkie usuwa filtr.
-- Po zapisie lista odświeża się z zachowaniem filtra. Notatka, która przestała
-  pasować do filtra, znika z listy, ale pozostaje otwarta w formularzu.
-- Pusty tytuł lub treść wywołuje komunikat; formularz zachowuje wpisane dane.
-- Anuluj zmiany przywraca ostatni zapis. Nowa, zmiana wybranej notatki
-  i zamknięcie okna pytają o odrzucenie niezapisanych zmian.
-- Usuń wymaga potwierdzenia. Odmowa zachowuje rekord i formularz.
-- Daty są opisane jako UTC. Status pokazuje liczbę wyników lub brak notatek.
-
-SQL jest wyłącznie w repozytorium; `notatnik/gui.py` zawiera widżety i obsługę
-zdarzeń. Nie ma połączenia z Ollama ani zależności od serwera modelu.
-Testy GUI tworzą prawdziwe widżety Tk; okna dialogowe mają mockowane odpowiedzi.
-W środowisku bez pulpitu testy GUI wymagają wirtualnego ekranu (np. Xvfb).
-
-Scenariusz demonstracji: dodaj notatkę, otwórz ją, zmień treść, wyszukaj po
-fragmencie treści, anuluj usunięcie, zamknij i ponownie uruchom aplikację,
-sprawdź zapisane dane, następnie potwierdź usunięcie. Sprawdź również pusty
-formularz i odmowę odrzucenia niezapisanych zmian.
-
-2026-12-07: lab 11 — GUI Tkinter/ttk, CRUD, wyszukiwanie, walidacja,
-potwierdzenia, ochrona niezapisanej treści i testy przepływu GUI.
-Pomoc OpenAI Codex obejmowała również implementację i testy etapu lab 11.
+- 2026-12-01: lab 10 — SQLite, CRUD, konsola i testy.
+- 2026-12-07: lab 11 — Tkinter/ttk, wyszukiwanie i ochrona niezapisanych zmian.
+- 2026-12-14: lab 12 — lokalna Ollama, worker, timeout, obsługa awarii,
+  edytowalny wynik AI, trwały zapis, migracja i testy. Usunięcie wskazanego zdania z README.

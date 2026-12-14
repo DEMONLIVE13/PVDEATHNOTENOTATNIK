@@ -5,7 +5,7 @@ from .repository import NoteRepository
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Inteligentny notatnik lokalny, lab 10–11")
+    parser = argparse.ArgumentParser(description="Inteligentny notatnik lokalny, projekt 3")
     parser.add_argument("--db", default="data/notes.db", help="Ścieżka pliku SQLite")
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("gui", help="Otwórz okno notatnika")

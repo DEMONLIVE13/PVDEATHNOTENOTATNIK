@@ -1,0 +1,4 @@
+{
+  "model": "qwen3:0.6b",
+  "timeout_seconds": 60
+}

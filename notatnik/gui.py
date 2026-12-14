@@ -4,6 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 from .repository import NoteRepository
+from .ai_gui import AIController
 
 
 class NoteApp:
@@ -23,6 +24,9 @@ class NoteApp:
         frame.pack(fill="both", expand=True)
         ttk.Label(frame, text="Inteligentny notatnik", font=("Segoe UI", 19, "bold")).pack(anchor="w")
         ttk.Label(frame, text="Lokalna baza SQLite • Szymon Głogowski").pack(anchor="w", pady=(0, 12))
+        self.ai_bar = ttk.Frame(frame)
+        self.ai_bar.pack(fill="x", pady=(0, 10))
+        self.ai = AIController(self)
         panes = ttk.Panedwindow(frame, orient="horizontal")
         panes.pack(fill="both", expand=True)
         left = ttk.Frame(panes, padding=(0, 0, 12, 0))
@@ -163,7 +167,7 @@ class NoteApp:
         self.refresh()
 
     def close(self):
-        if self.discard():
+        if self.discard() and self.ai.close():
             self.root.destroy()
 
 

@@ -27,6 +27,7 @@ class NoteRepository:
     def connect(self) -> Iterator[sqlite3.Connection]:
         connection = sqlite3.connect(self.db_path)
         connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
         try:
             with connection:
                 yield connection
@@ -44,6 +45,44 @@ class NoteRepository:
                     updated_at TEXT NOT NULL
                 )
             """)
+
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS ai_summaries (
+                    note_id INTEGER PRIMARY KEY REFERENCES notes(id) ON DELETE CASCADE,
+                    summary TEXT NOT NULL CHECK(length(trim(summary)) > 0),
+                    model TEXT NOT NULL,
+                    generated_at TEXT NOT NULL,
+                    source_content TEXT NOT NULL
+                )
+            """)
+
+    def get_summary(self, note_id: int) -> dict | None:
+        with self.connect() as connection:
+            row = connection.execute("SELECT * FROM ai_summaries WHERE note_id = ?", (note_id,)).fetchone()
+        return dict(row) if row else None
+
+    def save_summary(self, note_id: int, summary: str, model: str, generated_at: str, source_content: str, expected_created_at: str | None = None) -> None:
+        if not summary.strip() or len(summary) > 10000:
+            raise ValueError("Streszczenie musi zawierać od 1 do 10 000 znaków.")
+        if not model.strip():
+            raise ValueError("Brak nazwy modelu.")
+        datetime.fromisoformat(generated_at)
+        with self.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute("SELECT content, created_at FROM notes WHERE id = ?", (note_id,)).fetchone()
+            if row is None:
+                raise ValueError("Notatka została usunięta. Wynik nie został zapisany.")
+            if expected_created_at is not None and row["created_at"] != expected_created_at:
+                raise ValueError("Pierwotna notatka została zastąpiona. Wygeneruj nowe streszczenie.")
+            if row["content"] != source_content:
+                raise ValueError("Treść notatki zmieniła się. Wygeneruj nowe streszczenie.")
+            connection.execute("""
+                INSERT INTO ai_summaries(note_id, summary, model, generated_at, source_content)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(note_id) DO UPDATE SET summary=excluded.summary,
+                model=excluded.model, generated_at=excluded.generated_at,
+                source_content=excluded.source_content
+            """, (note_id, summary.strip(), model, generated_at, source_content))
 
     @staticmethod
     def _validate(title: str, content: str) -> tuple[str, str]:
